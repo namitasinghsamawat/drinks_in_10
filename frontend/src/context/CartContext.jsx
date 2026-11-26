@@ -12,29 +12,32 @@ export function CartProvider({ children }) {
     localStorage.setItem("cart", JSON.stringify(cart));
   }, [cart]);
 
+  const getId = (item) => item._id || item.id;
+
   const addToCart = (product) => {
+    const productId = getId(product);
     setCart((prevCart) => {
-      const existingProduct = prevCart.find((item) => item.id === product.id);
-      if (existingProduct) {
+      const existingItem = prevCart.find((item) => getId(item) === productId);
+      if (existingItem) {
         return prevCart.map((item) =>
-          item.id === product.id
+          getId(item) === productId
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       } else {
-        return [...prevCart, { ...product, quantity: 1 }];
+        return [...prevCart, { ...product, quantity: 1 }]
       }
     });
   };
 
   const removeFromCart = (productId) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
+    setCart((prevCart) => prevCart.filter((item) => getId(item) !== productId));
   };
 
   const updateQuantity = (productId, amount) => {
     setCart((prevCart) =>
       prevCart.map((item) => {
-        if (item.id === productId) {
+        if (getId(item) === productId) {
           const newQuantity = Math.max(1, item.quantity + amount);
           return { ...item, quantity: newQuantity };
         }

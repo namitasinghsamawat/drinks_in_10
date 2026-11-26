@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 
 function ProductCard({ product }) {
   const { addToCart, cart, updateQuantity } = useContext(CartContext);
-  
-  // Check if product is already in cart to show quantity controls
-  const cartItem = cart.find(item => item.id === product.id);
+
+  const productId = product._id || product.id;
+  const cartItem = cart.find((item) => (item._id || item.id) === productId);
+  // Check if product is already in cart to show quantity cont.id);
 
   return (
     <div className="flex flex-col bg-white border border-border/60 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group">
-      
+
       {/* Delivery tag */}
       <div className="absolute top-3 left-3 bg-white/90 text-[10px] font-bold tracking-wider px-2 py-1 rounded-md text-foreground shadow-sm backdrop-blur-md z-10 border border-border/50">
         10 MINS
@@ -37,7 +38,7 @@ function ProductCard({ product }) {
         <h3 className="text-[0.95rem] font-semibold leading-tight text-foreground line-clamp-2 min-h-[2.5rem]">
           {product.name}
         </h3>
-        
+
         <p className="text-[0.8rem] text-muted-foreground mt-1.5 font-medium">
           {product.volume || product.brand}
         </p>
@@ -51,15 +52,15 @@ function ProductCard({ product }) {
 
           {cartItem ? (
             <div className="flex items-center bg-primary text-primary-foreground rounded-lg h-9 w-[100px] justify-between px-2 shadow-sm">
-              <button 
-                onClick={() => updateQuantity(product.id, -1)}
+              <button
+                onClick={() => updateQuantity(productId, -1)}
                 className="w-7 h-7 flex items-center justify-center text-lg font-bold hover:bg-black/10 rounded-md transition-colors"
               >
                 -
               </button>
               <span className="text-sm font-bold">{cartItem.quantity}</span>
-              <button 
-                onClick={() => updateQuantity(product.id, 1)}
+              <button
+                onClick={() => updateQuantity(productId, 1)}
                 className="w-7 h-7 flex items-center justify-center text-lg font-bold hover:bg-black/10 rounded-md transition-colors"
               >
                 +

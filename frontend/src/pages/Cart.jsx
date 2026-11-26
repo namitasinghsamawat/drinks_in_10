@@ -36,47 +36,50 @@ function Cart() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Cart Items List */}
         <div className="lg:col-span-2 space-y-4">
-          {cart.map((item) => (
-            <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center p-4 bg-card rounded-2xl border border-border/50 shadow-sm gap-4 transition-all hover:shadow-md">
-              
-              <div className="w-24 h-24 bg-muted/20 rounded-xl p-2 flex-shrink-0 flex items-center justify-center">
-                {item.image ? (
-                  <img src={item.image} alt={item.name} className="w-full h-full object-contain" />
-                ) : (
-                  <ShoppingBag className="w-8 h-8 text-muted-foreground/50" />
-                )}
-              </div>
+          {cart.map((item) => {
+            const itemId = item._id || item.id;
+            return (
+              <div key={itemId} className="flex flex-col sm:flex-row items-start sm:items-center p-4 bg-card rounded-2xl border border-border/50 shadow-sm gap-4 transition-all hover:shadow-md">
 
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground uppercase tracking-wider mb-1">{item.category}</p>
-                <h3 className="font-semibold text-lg text-foreground truncate">{item.name}</h3>
-                <p className="text-muted-foreground text-sm">{item.volume}</p>
-                <p className="font-semibold mt-2">₹{item.price}</p>
-              </div>
-
-              <div className="flex items-center gap-4 mt-4 sm:mt-0 w-full sm:w-auto justify-between sm:justify-end">
-                <div className="flex items-center bg-muted/30 rounded-full border border-border/50">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => updateQuantity(item.id, -1)}>
-                    <Minus className="w-3 h-3" />
-                  </Button>
-                  <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => updateQuantity(item.id, 1)}>
-                    <Plus className="w-3 h-3" />
-                  </Button>
+                <div className="w-24 h-24 bg-muted/20 rounded-xl p-2 flex-shrink-0 flex items-center justify-center">
+                  {item.image ? (
+                    <img src={item.image} alt={item.name} className="w-full h-full object-contain" />
+                  ) : (
+                    <ShoppingBag className="w-8 h-8 text-muted-foreground/50" />
+                  )}
                 </div>
 
-                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full" onClick={() => removeFromCart(item.id)}>
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-muted-foreground uppercase tracking-wider mb-1">{item.category}</p>
+                  <h3 className="font-semibold text-lg text-foreground truncate">{item.name}</h3>
+                  <p className="text-muted-foreground text-sm">{item.volume}</p>
+                  <p className="font-semibold mt-2">₹{item.price}</p>
+                </div>
+
+                <div className="flex items-center gap-4 mt-4 sm:mt-0 w-full sm:w-auto justify-between sm:justify-end">
+                  <div className="flex items-center bg-muted/30 rounded-full border border-border/50">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => updateQuantity(itemId, -1)}>
+                      <Minus className="w-3 h-3" />
+                    </Button>
+                    <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => updateQuantity(itemId, 1)}>
+                      <Plus className="w-3 h-3" />
+                    </Button>
+                  </div>
+
+                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full" onClick={() => removeFromCart(itemId)}>
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Order Summary */}
         <div className="bg-card border border-border/50 rounded-3xl p-6 h-fit shadow-sm sticky top-24">
           <h2 className="text-xl font-semibold mb-6">Order Summary</h2>
-          
+
           <div className="space-y-4 text-sm mb-6">
             <div className="flex justify-between text-muted-foreground">
               <span>Subtotal</span>
@@ -90,7 +93,7 @@ function Cart() {
               <span>Tax</span>
               <span className="text-foreground font-medium">Calculated at checkout</span>
             </div>
-            
+
             <div className="border-t border-border/50 pt-4 mt-4 flex justify-between items-center">
               <span className="font-semibold text-base">Total</span>
               <span className="font-bold text-xl text-primary">₹{cartTotal}</span>
@@ -100,7 +103,7 @@ function Cart() {
           <Button className="w-full rounded-full py-6 text-base shadow-lg shadow-primary/20">
             Proceed to Checkout
           </Button>
-          
+
           <p className="text-xs text-center text-muted-foreground mt-4">
             Secure checkout powered by AmberBarrel
           </p>
@@ -110,4 +113,4 @@ function Cart() {
   );
 }
 
-export default Cart;
+export default Cart;
