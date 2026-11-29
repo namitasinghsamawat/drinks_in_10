@@ -1,11 +1,36 @@
-import { useContext } from "react";
-import { Link } from "react-router-dom";
+import { useContext, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Trash2, Minus, Plus, ShoppingBag } from "lucide-react";
 import CartContext from "../context/CartContext";
+import AuthContext from "../context/AuthContext";
+import api from "../services/api";
 import { Button } from "@/components/ui/button";
 
 function Cart() {
   const { cart, removeFromCart, updateQuantity, clearCart, cartTotal } = useContext(CartContext);
+  const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleCheckout = async () => {
+    if (!user?.token) {
+      navigate("/login");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    try {
+      await api.post("/order/place");
+      clearCart();
+      navigate("/orders");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to place order. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (cart.length === 0) {
     return (
@@ -100,8 +125,18 @@ function Cart() {
             </div>
           </div>
 
-          <Button className="w-full rounded-full py-6 text-base shadow-lg shadow-primary/20">
-            Proceed to Checkout
+          {error && (
+            <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-xl mb-4 text-center">
+              {error}
+            </p>
+          )}
+
+          <Button
+            onClick={handleCheckout}
+            disabled={loading}
+            className="w-full rounded-full py-6 text-base shadow-lg shadow-primary/20"
+          >
+            {loading ? "Placing Order..." : "Proceed to Checkout"}
           </Button>
 
           <p className="text-xs text-center text-muted-foreground mt-4">
