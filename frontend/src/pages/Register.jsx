@@ -1,6 +1,7 @@
 import { useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthContext from "../context/AuthContext";
+import api from "../services/api";
 
 function Register() {
   const { login } = useContext(AuthContext);
@@ -11,6 +12,7 @@ function Register() {
     password: "",
     address: "",
   });
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     setFormData({
@@ -23,31 +25,21 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     try {
-        const response = await fetch("http://localhost:5000/user/register", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(formData),
-        });
+      const { data } = await api.post("/user/register", formData);
+      if (data.token) {
+        login(data.token);
 
-        const data = await response.json();
-        console.log(data);
-
-        if (response.ok) {
-            // Assuming the backend returns a token on successful registration, like login does
-            if (data.token) {
-                login(data.token);
-            }
-            navigate("/products");
-        }
-
-    } catch (error) {
-        console.error("Registration error:", error);
+        navigate("/products");
+      } else {
+        navigate("/login");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Registration failed. Please try again");
     }
-};
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
@@ -60,6 +52,12 @@ function Register() {
         <p className="text-muted-foreground text-center mb-6 text-sm">
           Join Amber Barrel Shop
         </p>
+
+        {error && (
+          <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-md mb-4 text-center">
+            {error}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
 

@@ -1,15 +1,17 @@
 import { useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthContext from "../context/AuthContext";
+import api from "../services/api";
 
 function Login() {
   const navigate = useNavigate();
   const { login } = useContext(AuthContext);
-  
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     setFormData({
@@ -18,29 +20,17 @@ function Login() {
     });
   };
 
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     try {
-      const response = await fetch("http://localhost:5000/user/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
+      const { data } = await api.post("/user/login", formData);
+      login(data.token);
 
-      const data = await response.json();
-
-      console.log(data);
-
-      if (response.ok) {
-        login(data.token);
-        navigate("/products");
-      }
-    } catch (error) {
-      console.error("Login error:", error);
+      navigate("/products");
+    } catch (err) {
+      setError(err.response?.data?.message || "login failed. Please try again.");
     }
   };
 
@@ -55,6 +45,12 @@ function Login() {
         <p className="text-muted-foreground text-center mb-6 text-sm">
           Login to Amber Barrel Shop
         </p>
+
+        {error && (
+          <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-md mb-4 text-center">
+            {error}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
 

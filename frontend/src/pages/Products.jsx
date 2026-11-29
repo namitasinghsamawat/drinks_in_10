@@ -1,6 +1,7 @@
 import ProductFilters from "../components/ProductFilters";
 import ProductCard from "../components/ProductCard";
 import { useEffect, useState } from "react";
+import api from "../services/api";
 
 function Products() {
   const [search, setSearch] = useState("");
@@ -8,14 +9,13 @@ function Products() {
   const [products, setProducts] = useState([]);
 
   useEffect(() => {
-    fetch("http://localhost:5000/products")
-      .then((response) => response.json())
-      .then((data) => {
-        setProducts(data.products || data); // handle different api responses safely
+    api.get("/products")
+      .then((response) => {
+        setProducts(response.data.products || response.data); // handle different api responses safely
       })
       .catch((error) => {
         console.error("Error fetching products:", error);
-      });
+      })
   }, []);
 
   const filteredProducts = Array.isArray(products) ? products.filter((product) => {
@@ -43,11 +43,11 @@ function Products() {
               />
             ))}
           </div>
-          
+
           {filteredProducts.length === 0 && (
-             <div className="py-20 text-center text-muted-foreground">
-               No products found.
-             </div>
+            <div className="py-20 text-center text-muted-foreground">
+              No products found.
+            </div>
           )}
         </div>
       </div>
