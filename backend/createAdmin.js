@@ -6,23 +6,22 @@ const mongoose = require("mongoose");
 const connectDB = require("./config/db");
 const Seller = require("./models/Seller");
 
-const createAdmin = async() => {
-    try{
+const createAdmin = async () => {
+    try {
         await connectDB();
 
         const existingAdmin = await Seller.findOne({
-            role: "Admin"
+            role: "admin"
         });
 
-        if(existingAdmin)
-        {
+        if (existingAdmin) {
             console.log("admin already exists");
             process.exit();
         }
-        const hashedPassword = await bcrypt.hash("Admin@123",10);
+        const hashedPassword = await bcrypt.hash("Admin@123", 10);
 
         await Seller.create({
-             name: "Admin",
+            name: "Admin",
             email: "admin@gmail.com",
             password: hashedPassword,
             phone: "9999999999",
@@ -32,12 +31,11 @@ const createAdmin = async() => {
             address: "Jaipur",
             role: "admin"
         });
-        
+
         console.log("Admin created successfully");
         process.exit();
-    }catch(error)
-    {
-        console.log("error creating admin:",error);
+    } catch (error) {
+        console.log("error creating admin:", error);
         process.exit(1);
     }
 };

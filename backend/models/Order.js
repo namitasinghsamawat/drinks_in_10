@@ -31,20 +31,20 @@ const orderSchema = new mongoose.Schema(
         ],
 
         totalAmount: {
-                type: Number,
-                required: true,
-                min: 0
+            type: Number,
+            required: true,
+            min: 0
         },
 
         status: {
             type: String,
-            enum: ["pending","confirmed","shipped","delivered","cancelled"],
+            enum: ["pending", "confirmed", "shipped", "delivered", "cancelled"],
             default: "pending"
         }
     },
     {
-        timestamp: true
+        timestamps: true
     }
 );
 
-module.exports = mongoose.model("Order",orderSchema);
+module.exports = mongoose.model("Order", orderSchema);
