@@ -32,7 +32,7 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       // Handle unauthorized access (e.g., clear token, redirect to login)
       localStorage.removeItem("token");
-      if (window.location.pathname !== "/login") {
+      if (window.location.pathname !== "/login" && window.location.pathname !== "/seller/login") {
         window.location.href = "/login";
       }
     }

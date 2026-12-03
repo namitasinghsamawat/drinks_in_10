@@ -1,6 +1,15 @@
 import { createContext, useState, useEffect } from "react";
 const AuthContext = createContext();
 
+function parseToken(token) {
+    try {
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        return { token, id: payload.id, role: payload.role };
+    } catch {
+        return null;
+    }
+}
+
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
 
@@ -8,15 +17,19 @@ export function AuthProvider({ children }) {
     useEffect(() => {
         const token = localStorage.getItem("token");
         if (token) {
-            setUser({ token }); // Setting a dummy user object to represent logged-in state
+            const parsed = parseToken(token);
+            if (parsed) {
+                setUser(parsed);
+            } else {
+                localStorage.removeItem("token");
+            }
         }
     }, []);
 
     const login = (token) => {
         localStorage.setItem("token", token);
-        setUser({ token });
+        setUser(parseToken(token));
     };
-
     const logout = () => {
         localStorage.removeItem("token");
         setUser(null);

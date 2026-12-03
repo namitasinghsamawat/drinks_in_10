@@ -104,6 +104,12 @@ function Login() {
             Register
           </Link>
         </p>
+        <p className="text-center text-sm text-muted-foreground mt-2">
+          Are you a seller?{" "}
+          <Link to="/seller/login" className="text-primary font-semibold hover:underline">
+            Seller Login
+          </Link>
+        </p>
       </div>
     </div>
   );
