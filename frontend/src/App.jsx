@@ -15,6 +15,7 @@ import SellerLogin from "./pages/SellerLogin";
 import SellerRegister from "./pages/SellerRegister";
 
 import SellerDashboard from "./pages/SellerDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/products" element={<Products />} />
             <Route path="/seller/dashboard" element={<SellerDashboard />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/login" element={<Login />} />
             <Route path="/seller/login" element={<SellerLogin />} />
             <Route path="/seller/register" element={<SellerRegister />} />
