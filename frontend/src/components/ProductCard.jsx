@@ -2,6 +2,7 @@ import { useContext } from "react";
 import CartContext from "../context/CartContext";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 
 function ProductCard({ product }) {
   const { addToCart, cart, updateQuantity } = useContext(CartContext);
@@ -19,26 +20,32 @@ function ProductCard({ product }) {
       </div>
 
       {/* Image */}
-      <div className="h-44 bg-muted/10 flex items-center justify-center p-6 transition-transform duration-500 group-hover:scale-[1.02]">
-        {product.image ? (
-          <img
-            src={product.image}
-            alt={product.name}
-            className="h-full w-full object-contain drop-shadow-sm"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center rounded-md">
-            <span className="text-xs font-medium text-muted-foreground/60 uppercase tracking-widest">No Image</span>
-          </div>
-        )}
-      </div>
+      <Link to=
+        {`/products/${productId}`}>
+        <div className="h-44 bg-muted/10 flex items-center justify-center p-6 transition-transform duration-500 group-hover:scale-[1.02]">
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              className="h-full w-full object-contain drop-shadow-sm"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center rounded-md">
+              <span className="text-xs font-medium text-muted-foreground/60 uppercase tracking-widest">No Image</span>
+            </div>
+          )}
+        </div>
+      </Link>
 
       {/* Content */}
       <div className="p-4 flex flex-col flex-grow bg-white">
-        <h3 className="text-[0.95rem] font-semibold leading-tight text-foreground line-clamp-2 min-h-[2.5rem]">
-          {product.name}
-        </h3>
-
+        <Link to=
+          {`/products/${productId}`}
+          className="hover:text-primary transition-colors">
+          <h3 className="text-[0.95rem] font-semibold leading-tight text-foreground line-clamp-2 min-h-[2.5rem]">
+            {product.name}
+          </h3>
+        </Link>
         <p className="text-[0.8rem] text-muted-foreground mt-1.5 font-medium">
           {product.volume || product.brand}
         </p>
@@ -79,7 +86,7 @@ function ProductCard({ product }) {
           )}
         </div>
       </div>
-    </div>
+    </div >
   );
 }
 
