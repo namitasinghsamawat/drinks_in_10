@@ -1,33 +1,21 @@
+import { useEffect, useState } from "react";
 import ProductCard from "./ProductCard";
-
-const products = [
-  {
-    name: "Amber Reserve",
-    category: "Whiskey",
-    price: 2499,
-    rating: 4.7,
-  },
-  {
-    name: "Oak & Gold",
-    category: "Whiskey",
-    price: 3199,
-    rating: 4.8,
-  },
-  {
-    name: "Silver Frost",
-    category: "Vodka",
-    price: 1899,
-    rating: 4.5,
-  },
-  {
-    name: "Cask No. 7",
-    category: "Rum",
-    price: 2199,
-    rating: 4.6,
-  },
-];
+import api from "../services/api";
 
 function TrendingProducts() {
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    api.get("/products")
+      .then((res) => {
+        const list = res.data.products || res.data || [];
+        setProducts(Array.isArray(list) ? list.slice(0, 4) : []);
+      })
+      .catch((err) => {
+        console.error("Error fetching trending products:", err);
+      });
+  }, []);
+
   return (
     <section className="px-[8%] py-20">
       <div className="mb-10 flex items-end justify-between gap-6">
@@ -49,7 +37,7 @@ function TrendingProducts() {
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {products.map((product) => (
           <ProductCard
-            key={product.name}
+            key={product._id || product.id}
             product={product}
           />
         ))}

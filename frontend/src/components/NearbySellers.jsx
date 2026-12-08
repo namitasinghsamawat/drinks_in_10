@@ -1,4 +1,5 @@
 import { CheckCircle2, Clock3, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import {
   Card,
@@ -75,8 +76,10 @@ function NearbySellers() {
                 Delivery in {seller.delivery}
               </div>
 
-              <Button variant="outline" className="w-full">
-                Shop Now
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/products">
+                  Shop Now
+                </Link>
               </Button>
             </CardContent>
           </Card>
