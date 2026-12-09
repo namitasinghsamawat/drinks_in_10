@@ -193,9 +193,35 @@ async function removeFromCart(req,res) {
     
 }
 
+async function clearCart(req, res) {
+    try {
+        const cart = await Cart.findOne({ user: req.user.id });
+
+        if (!cart) {
+            return res.status(200).json({
+                message: "Cart cleared"
+            });
+        }
+
+        cart.items = [];
+        await cart.save();
+
+        return res.status(200).json({
+            message: "Cart cleared",
+            cart
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+}
+
 module.exports = {
     addToCart,
     getCart,
     updateCart,
-    removeFromCart
+    removeFromCart,
+    clearCart
 };

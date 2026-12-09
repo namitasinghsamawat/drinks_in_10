@@ -1,5 +1,11 @@
 const Seller = require("../models/Seller");
 
+function withoutPassword(doc) {
+    const obj = doc.toObject();
+    delete obj.password;
+    return obj;
+}
+
 const getPendingSellers = async(req,res) => {
     try{
         const sellers = await Seller.find({
@@ -8,7 +14,7 @@ const getPendingSellers = async(req,res) => {
         });
         return res.status(200).json({
             message: "Pending seller fetched successfully",
-            sellers
+            sellers: sellers.map(withoutPassword)
         });
     }catch(error)
     {
@@ -36,7 +42,7 @@ const approveSeller = async (req,res) =>{
 
         return res.status(200).json({
             message: "Seller approved successfully",
-            seller
+            seller: withoutPassword(seller)
         });
     }catch(error) {
         return res.status(500).json({
@@ -70,7 +76,7 @@ const rejectSeller = async (req,res) => {
 
         return res.status(200).json({
             message: "Seller rejected successfully",
-            seller
+            seller: withoutPassword(seller)
         });
     }catch(error){
         return res.status(500).json({

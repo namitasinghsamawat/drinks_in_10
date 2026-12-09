@@ -2,11 +2,14 @@ const User = require("../models/User");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
+function withoutPassword(doc) {
+    const obj = doc.toObject();
+    delete obj.password;
+    return obj;
+}
+
 async function registerUser(req, res) {
     try {
-        //read data
-        console.log(req.body);
-
         const {
             name,
             email,
@@ -72,7 +75,7 @@ async function registerUser(req, res) {
         });
         return res.status(201).json({
             message: "User registered successfully",
-            user
+            user: withoutPassword(user)
         });
 
     } catch (error) {
@@ -91,7 +94,6 @@ async function loginUser(req,res){
                 message: "Email and password are required"
             });
         }
-        console.log(req.body);
         const user = await  User.findOne({ email });
 
         if(!user){
@@ -108,13 +110,14 @@ async function loginUser(req,res){
             });
         }
 
-        // console.log(process.env.JWT_SECRET);
-        const token = jwt.sign({
-            id: user._id,
-            role: user.role
-         },
-         process.env.JWT_SECRET
-    );
+        const token = jwt.sign(
+            {
+                id: user._id,
+                role: user.role
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "7d" }
+        );
     return res.status(200).json({
         message: "User logged in successfully",
         token: token

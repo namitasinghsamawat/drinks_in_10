@@ -20,6 +20,12 @@ const authUser = (req , res, next) => {
 
         const decoded = jwt.verify(token,process.env.JWT_SECRET);
 
+        if (!decoded.exp) {
+            return res.status(401).json({
+                message: "Invalid or expired token"
+            });
+        }
+
         if(decoded.role !== "customer") {
             return res.status(403).json({
                 message: "Access denied"

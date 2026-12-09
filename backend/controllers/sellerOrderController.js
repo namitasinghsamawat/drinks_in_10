@@ -10,13 +10,35 @@ async function getSellerOrders(req, res) {
         const productIds = sellerProducts.map(product => product._id);
 
         const orders = await Order.find({
-            "items.product": { $in: productIds }
+            $or: [
+                { seller: sellerId },
+                { seller: null, "items.product": { $in: productIds } }
+            ]
         }).populate("items.product");
+
+        const visibleOrders = orders.map((order) => {
+            const plain = order.toObject();
+            if (plain.seller && plain.seller.toString() === sellerId.toString()) {
+                return plain;
+            }
+
+            plain.items = plain.items.filter((item) => {
+                const productId = item.product?._id || item.product;
+                return productIds.some((id) => id.toString() === productId?.toString());
+            });
+            plain.totalAmount = plain.items.reduce(
+                (sum, item) => sum + item.price * item.quantity,
+                0
+            );
+            return plain;
+        });
+
+        const sellerOrders = visibleOrders.filter((order) => order.items.length > 0);
 
         return res.status(200).json({
             message: "Seller order fetched successfully",
-            count: orders.length,
-            orders
+            count: sellerOrders.length,
+            orders: sellerOrders
         });
 
     } catch (error) {
@@ -62,11 +84,13 @@ async function updateOrderStatus(req, res) {
 
         const productIds = sellerProducts.map(product => product._id);
 
-        const sellerOwnsOrder = order.items.some(item =>
-            productIds.some(productId =>
-                productId.toString() === item.product.toString()
-            )
-        );
+        const sellerOwnsOrder = order.seller
+            ? order.seller.toString() === sellerId.toString()
+            : order.items.some(item =>
+                productIds.some(productId =>
+                    productId.toString() === item.product.toString()
+                )
+            );
 
         if (!sellerOwnsOrder) {
             return res.status(403).json({
@@ -86,11 +110,31 @@ async function updateOrderStatus(req, res) {
                 message: `Cannot change order status from ${currentStatus} to ${status}`
             });
         }
-        order.status = status;
-        await order.save();
+
+        const updatedOrder = await Order.findOneAndUpdate(
+            { _id: orderId, status: currentStatus },
+            { status },
+            { returnDocument: "after" }
+        );
+
+        if (!updatedOrder) {
+            return res.status(400).json({
+                message: "Order status has already changed"
+            });
+        }
+
+        if (status === "cancelled") {
+            for (const item of order.items) {
+                await Product.updateOne(
+                    { _id: item.product },
+                    { $inc: { stock: item.quantity } }
+                );
+            }
+        }
+
         return res.status(200).json({
             message: "Order status updated successfully",
-            order
+            order: updatedOrder
         });
 
     } catch (error) {

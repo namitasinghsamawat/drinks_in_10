@@ -1,10 +1,22 @@
 const Order = require("../models/Order");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
+const Seller = require("../models/Seller");
+
+async function restoreStock(items) {
+    for (const item of items) {
+        await Product.updateOne(
+            { _id: item.product },
+            { $inc: { stock: item.quantity } }
+        );
+    }
+}
 
 async function placeOrder(req, res) {
-    try {
+    const decremented = [];
+    const createdOrderIds = [];
 
+    try {
         const userId = req.user.id;
         const cart = await Cart.findOne({ user: userId });
 
@@ -14,11 +26,18 @@ async function placeOrder(req, res) {
             });
         }
 
-        const orderItems = [];
-        let totalAmount = 0;
-
+        const quantityByProduct = new Map();
         for (const item of cart.items) {
-            const product = await Product.findById(item.product);
+            const productId = item.product.toString();
+            quantityByProduct.set(
+                productId,
+                (quantityByProduct.get(productId) || 0) + item.quantity
+            );
+        }
+
+        const prepared = [];
+        for (const [productId, quantity] of quantityByProduct) {
+            const product = await Product.findById(productId);
 
             if (!product) {
                 return res.status(404).json({
@@ -26,37 +45,116 @@ async function placeOrder(req, res) {
                 });
             }
 
-            if (item.quantity > product.stock) {
+            const seller = await Seller.findById(product.seller).select("status");
+            if (!seller || seller.status !== "approved") {
+                return res.status(400).json({
+                    message: `${product.name} is no longer available`
+                });
+            }
+
+            if (quantity > product.stock) {
                 return res.status(400).json({
                     message: `Insufficient stock for ${product.name}`
                 });
             }
-            orderItems.push({
-                product: product._id,
-                quantity: item.quantity,
-                price: product.price
-            });
-            totalAmount += product.price * item.quantity;
 
-            // reduce stock
-            product.stock -= item.quantity;
-            await product.save();
+            prepared.push({ product, quantity });
         }
 
-        const order = await Order.create({
-            user: userId,
-            items: orderItems,
-            totalAmount
-        });
+        for (const { product, quantity } of prepared) {
+            const updated = await Product.findOneAndUpdate(
+                { _id: product._id, stock: { $gte: quantity } },
+                { $inc: { stock: -quantity } },
+                { returnDocument: "after" }
+            );
+
+            if (!updated) {
+                const error = new Error(`Insufficient stock for ${product.name}`);
+                error.statusCode = 400;
+                throw error;
+            }
+
+            decremented.push({ id: product._id, quantity });
+        }
+
+        const groups = new Map();
+        for (const { product, quantity } of prepared) {
+            const sellerId = product.seller.toString();
+            if (!groups.has(sellerId)) {
+                groups.set(sellerId, []);
+            }
+            groups.get(sellerId).push({
+                product: product._id,
+                quantity,
+                price: product.price
+            });
+        }
+
+        const orders = [];
+        for (const [sellerId, items] of groups) {
+            const totalAmount = items.reduce(
+                (sum, item) => sum + item.price * item.quantity,
+                0
+            );
+            const order = await Order.create({
+                user: userId,
+                seller: sellerId,
+                items,
+                totalAmount
+            });
+            createdOrderIds.push(order._id);
+            orders.push(order);
+        }
 
         cart.items = [];
         await cart.save();
 
         return res.status(201).json({
-            message: "Order placed successfully",
-            order
+            message: orders.length > 1
+                ? "Orders placed successfully"
+                : "Order placed successfully",
+            count: orders.length,
+            orders
         });
+    } catch (error) {
+        if (createdOrderIds.length > 0) {
+            await Order.deleteMany({ _id: { $in: createdOrderIds } });
+        }
 
+        for (const item of decremented) {
+            await Product.updateOne(
+                { _id: item.id },
+                { $inc: { stock: item.quantity } }
+            );
+        }
+
+        if (error.statusCode === 400) {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+}
+
+async function getMyOrders(req, res) {
+    try {
+        const userId = req.user.id;
+
+        const orders = await Order.find({ user: userId })
+            .populate("items.product")
+            .populate("seller", "shopName")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            message: "Orders fetched successfully",
+            count: orders.length,
+            orders
+        });
     } catch (error) {
         return res.status(500).json({
             message: "Server error",
@@ -65,71 +163,53 @@ async function placeOrder(req, res) {
     }
 }
 
-async function getMyOrders(req,res) {
-    try{
-        const userId = req.user.id;
-
-        const orders = await Order.find({ user: userId })
-        .populate("items.product");
-
-        return res.status(200).json({
-            message: "Orders fetched successfully",
-            count: orders.length,
-            orders
-        });
-
-    } catch(error) {
-        return res.status(500).json ({
-        message: "Server error",
-        error: error.message
-        });
-    }
-}
-
-async function cancelOrder(req,res) {
+async function cancelOrder(req, res) {
     try {
         const { orderId } = req.params;
 
         const order = await Order.findById(orderId);
 
-        if(!order) {
+        if (!order) {
             return res.status(404).json({
                 message: "Order not found"
             });
         }
 
-        if(order.user.toString() !== req.user.id.toString()) {
+        if (order.user.toString() !== req.user.id.toString()) {
             return res.status(403).json({
                 message: "you are not authorized to cancel the order"
             });
         }
 
-        if(["shipped","delivered","cancelled"].includes(order.status)) {
+        if (["shipped", "delivered", "cancelled"].includes(order.status)) {
             return res.status(400).json({
                 message: `Order cannot be cancelled when status is ${order.status}`
             });
         }
 
-        for(const item of order.items) {
-            const product = await Product.findById(item.product);
+        const cancellable = await Order.findOneAndUpdate(
+            {
+                _id: orderId,
+                status: { $in: ["pending", "confirmed"] }
+            },
+            { status: "cancelled" },
+            { returnDocument: "before" }
+        );
 
-            if(product) {
-                product.stock += item.quantity;
-                await product.save();
-            }
+        if (!cancellable) {
+            return res.status(400).json({
+                message: "Order cannot be cancelled"
+            });
         }
 
-        order.status = "cancelled";
-
-        await order.save();
+        await restoreStock(cancellable.items);
+        cancellable.status = "cancelled";
 
         return res.status(200).json({
             message: "Order cancelled successfully",
-            order
+            order: cancellable
         });
-
-
-    } catch(error) {
+    } catch (error) {
         return res.status(500).json({
             message: "Server error",
             error: error.message

@@ -9,7 +9,7 @@ function Navbar() {
   const { user, logout } = useContext(AuthContext);
   const { cart } = useContext(CartContext);
   const navigate = useNavigate();
-  
+
   const [isLocationOpen, setIsLocationOpen] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState("Select your location");
 
@@ -34,7 +34,7 @@ function Navbar() {
           </div>
 
           {/* Location Selector */}
-          <button 
+          <button
             onClick={() => setIsLocationOpen(true)}
             className="hidden md:flex flex-col items-start hover:bg-muted/40 p-2 rounded-lg transition-colors border border-transparent hover:border-border/50"
           >
@@ -50,6 +50,8 @@ function Navbar() {
           <Link to="/">Home</Link>
           <Link to="/products">Shop</Link>
           <Link to="/orders">Orders</Link>
+          {user?.role === "seller" && <Link to="/seller/dashboard">Dashboard</Link>}
+          {user?.role === "admin" && <Link to="/admin">Admin</Link>}
         </div>
 
         <div className="nav-actions">
@@ -79,10 +81,10 @@ function Navbar() {
       {isLocationOpen && (
         <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            
+
             <div className="p-4 border-b border-border/60 flex items-center justify-between bg-muted/10">
               <h2 className="font-semibold text-lg">Select Delivery Location</h2>
-              <button 
+              <button
                 onClick={() => setIsLocationOpen(false)}
                 className="p-1 hover:bg-black/5 rounded-full transition-colors text-muted-foreground"
               >
@@ -91,7 +93,7 @@ function Navbar() {
             </div>
 
             <div className="p-4">
-              <button 
+              <button
                 onClick={() => handleSelectAddress("Current Location (GPS)")}
                 className="w-full flex items-center gap-3 p-3 rounded-xl bg-primary/5 text-primary hover:bg-primary/10 transition-colors font-medium text-sm mb-4 border border-primary/20"
               >
@@ -101,9 +103,9 @@ function Navbar() {
 
               <div className="relative mb-6">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input 
-                  type="text" 
-                  placeholder="Search your area, pincode or building..." 
+                <input
+                  type="text"
+                  placeholder="Search your area, pincode or building..."
                   className="w-full h-11 pl-9 pr-4 rounded-lg border border-border/80 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>

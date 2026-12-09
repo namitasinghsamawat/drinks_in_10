@@ -30,10 +30,12 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error.response && error.response.status === 401) {
-      // Handle unauthorized access (e.g., clear token, redirect to login)
       localStorage.removeItem("token");
-      if (window.location.pathname !== "/login" && window.location.pathname !== "/seller/login") {
-        window.location.href = "/login";
+      const path = window.location.pathname;
+      const authPages = ["/login", "/seller/login", "/register", "/seller/register"];
+      if (!authPages.includes(path)) {
+        const sellerArea = path.startsWith("/seller") || path.startsWith("/admin");
+        window.location.href = sellerArea ? "/seller/login" : "/login";
       }
     }
     return Promise.reject(error);

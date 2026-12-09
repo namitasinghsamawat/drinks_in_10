@@ -23,7 +23,11 @@ function Cart() {
     setError("");
     try {
       await api.post("/order/place");
-      clearCart();
+      try {
+        await clearCart();
+      } catch {
+        // The order request already emptied the server cart.
+      }
       navigate("/orders");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to place order. Please try again.");
@@ -53,7 +57,18 @@ function Cart() {
     <div className="max-w-6xl mx-auto p-6 py-12 min-h-screen">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Shopping Cart</h1>
-        <Button variant="ghost" onClick={clearCart} className="text-muted-foreground hover:text-destructive">
+        <Button
+          variant="ghost"
+          onClick={async () => {
+            setError("");
+            try {
+              await clearCart();
+            } catch (err) {
+              setError(err.response?.data?.message || "Could not clear cart.");
+            }
+          }}
+          className="text-muted-foreground hover:text-destructive"
+        >
           Clear Cart
         </Button>
       </div>

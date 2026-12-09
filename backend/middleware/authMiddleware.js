@@ -16,6 +16,12 @@ const authMiddleware = (req, res, next) => {
         );
         // console.log("DECODED JWT:",decoded);
 
+        if (!decoded.exp) {
+            return res.status(401).json({
+                message: "Invalid or expired token."
+            });
+        }
+
         req.user = decoded;
         next();
     } 

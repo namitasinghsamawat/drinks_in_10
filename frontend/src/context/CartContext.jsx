@@ -1,17 +1,25 @@
-import { createContext, useState, useEffect, useContext } from "react";
+import { createContext, useState, useEffect, useContext, useRef } from "react";
 import AuthContext from "./AuthContext";
 import api from "../services/api";
 
 const CartContext = createContext();
 
+function readGuestCart() {
+  try {
+    const saved = localStorage.getItem("guestCart") || localStorage.getItem("cart");
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function CartProvider({ children }) {
   const { user } = useContext(AuthContext);
+  const cartMode = useRef("guest");
 
-  const [cart, setCart] = useState(() => {
-    const savedCart = localStorage.getItem("cart");
-    return savedCart ? JSON.parse(savedCart) : [];
-  });
+  const [cart, setCart] = useState(readGuestCart);
 
+  const isCustomer = user?.token && user.role === "customer";
   const getId = (item) => item._id || item.id;
 
   const formatBackendCart = (items = []) =>
@@ -20,31 +28,71 @@ export function CartProvider({ children }) {
       .map((item) => ({ ...item.product, quantity: item.quantity }));
 
   useEffect(() => {
-    if (!user?.token) {
-      localStorage.setItem("cart", JSON.stringify(cart));
+    if (cartMode.current === "guest" && !user?.token) {
+      localStorage.setItem("guestCart", JSON.stringify(cart));
     }
   }, [cart, user]);
 
   useEffect(() => {
-    if (!user?.token) return;
+    if (!isCustomer) {
+      sessionStorage.removeItem("mergeCart");
+      if (cartMode.current === "account") {
+        cartMode.current = "guest";
+        localStorage.removeItem("guestCart");
+        localStorage.removeItem("cart");
+        setCart([]);
+      }
+      return;
+    }
 
-    api.get("/cart")
-      .then((res) => {
-        setCart(formatBackendCart(res.data.cart?.items));
-      })
-      .catch((err) => {
-        if (err.response?.status === 404) {
+    cartMode.current = "account";
+    const shouldMerge = sessionStorage.getItem("mergeCart") === "1";
+    sessionStorage.removeItem("mergeCart");
+
+    let cancelled = false;
+
+    const loadCart = async () => {
+      try {
+        if (shouldMerge) {
+          const guestItems = readGuestCart();
+          for (const item of guestItems) {
+            const productId = item._id || item.id;
+            const quantity = Number(item.quantity) || 1;
+            if (!productId) continue;
+            try {
+              await api.post("/cart/add", { productId, quantity });
+            } catch (err) {
+              console.error("Could not merge cart item:", err);
+            }
+          }
+          localStorage.removeItem("guestCart");
+          localStorage.removeItem("cart");
+        }
+
+        const res = await api.get("/cart");
+        if (!cancelled) {
+          setCart(formatBackendCart(res.data.cart?.items));
+        }
+      } catch (err) {
+        if (!cancelled && err.response?.status === 404) {
           setCart([]);
-        } else {
+        } else if (!cancelled) {
           console.error("Error fetching cart:", err);
         }
-      });
-  }, [user]);
+      }
+    };
+
+    loadCart();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isCustomer]);
 
   const addToCart = async (product) => {
     const productId = getId(product);
 
-    if (user?.token) {
+    if (isCustomer) {
       try {
         await api.post("/cart/add", { productId, quantity: 1 });
         const res = await api.get("/cart");
@@ -69,7 +117,7 @@ export function CartProvider({ children }) {
   };
 
   const removeFromCart = async (productId) => {
-    if (user?.token) {
+    if (isCustomer) {
       try {
         await api.delete("/cart/remove", { data: { productId } });
         setCart((prevCart) => prevCart.filter((item) => getId(item) !== productId));
@@ -88,7 +136,7 @@ export function CartProvider({ children }) {
 
     const newQuantity = Math.max(1, currentItem.quantity + amount);
 
-    if (user?.token) {
+    if (isCustomer) {
       try {
         await api.put("/cart/update", { productId, quantity: newQuantity });
         setCart((prevCart) =>
@@ -109,7 +157,13 @@ export function CartProvider({ children }) {
     );
   };
 
-  const clearCart = () => {
+  const clearCart = async () => {
+    if (isCustomer) {
+      await api.delete("/cart");
+    } else {
+      localStorage.removeItem("guestCart");
+      localStorage.removeItem("cart");
+    }
     setCart([]);
   };
 

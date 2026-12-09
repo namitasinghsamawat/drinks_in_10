@@ -2,11 +2,14 @@ const Seller = require("../models/Seller");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
+function withoutPassword(doc) {
+    const obj = doc.toObject();
+    delete obj.password;
+    return obj;
+}
+
 async function registerSeller(req, res) {
     try {
-        // read data
-        console.log(req.body);
-
         const {
             name,
             email,
@@ -92,7 +95,7 @@ async function registerSeller(req, res) {
         });
         return res.status(201).json({
             message: "Seller registered successfully",
-            seller
+            seller: withoutPassword(seller)
         });
 
 
@@ -104,34 +107,58 @@ async function registerSeller(req, res) {
 }
 
 async function loginSeller(req, res) {
-    const { email, password } = req.body;
-    console.log(req.body);
-    const seller = await Seller.findOne({ email });
+    try {
+        const { email, password } = req.body;
 
-    if (!seller) {
-        return res.status(401).json({
-            message: "Invalid id or password"
-        })
-    }
-    const isMatch = await bcrypt.compare(password, seller.password);
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and password are required"
+            });
+        }
 
-    if (!isMatch) {
-        return res.status(401).json({
-            message: "Invalid email or password"
+        const seller = await Seller.findOne({ email });
+
+        if (!seller) {
+            return res.status(401).json({
+                message: "Invalid id or password"
+            });
+        }
+
+        const isMatch = await bcrypt.compare(password, seller.password);
+
+        if (!isMatch) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        if (seller.role !== "admin" && seller.status !== "approved") {
+            return res.status(403).json({
+                message: seller.status === "rejected"
+                    ? "Your seller account was rejected"
+                    : "Your seller account is pending approval"
+            });
+        }
+
+        const token = jwt.sign(
+            {
+                id: seller._id,
+                role: seller.role
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "7d" }
+        );
+
+        return res.status(200).json({
+            message: "login successfull",
+            token: token
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Server error",
+            error: error.message
         });
     }
-    console.log(process.env.JWT_SECRET);
-    const token = jwt.sign({
-        id: seller._id,
-        role: seller.role
-    },
-        process.env.JWT_SECRET
-    );
-
-    return res.status(200).json({
-        message: "login successfull",
-        token: token
-    })
 }
 
 module.exports = {

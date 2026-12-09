@@ -1,8 +1,12 @@
 const Product = require("../models/Product");
+const Seller = require("../models/Seller");
 
 async function getProducts(req, res) {
     try {
-        const products = await Product.find();
+        const approvedSellers = await Seller.find({ status: "approved" }).select("_id");
+        const products = await Product.find({
+            seller: { $in: approvedSellers.map((seller) => seller._id) }
+        });
 
         res.status(200).json({
             message: "Products fetched successfully",
@@ -82,6 +86,14 @@ async function getProductById(req, res) {
                 message: "product not found"
             })
         }
+
+        const seller = await Seller.findById(product.seller).select("status");
+        if (!seller || seller.status !== "approved") {
+            return res.status(404).json({
+                message: "product not found"
+            })
+        }
+
         res.status(200).json(product);
     } catch (error) {
         res.status(500).json({

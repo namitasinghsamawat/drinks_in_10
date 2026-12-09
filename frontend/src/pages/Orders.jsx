@@ -101,6 +101,12 @@ function Orders() {
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total</p>
                     <p className="text-sm font-medium">₹{order.totalAmount}</p>
                   </div>
+                  {order.seller?.shopName && (
+                    <div>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Shop</p>
+                      <p className="text-sm font-medium">{order.seller.shopName}</p>
+                    </div>
+                  )}
                   <div className="col-span-2 sm:col-span-1">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Order #</p>
                     <p className="text-sm font-medium">{order._id}</p>

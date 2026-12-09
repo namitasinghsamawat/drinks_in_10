@@ -4,6 +4,9 @@ const AuthContext = createContext();
 function parseToken(token) {
     try {
         const payload = JSON.parse(atob(token.split(".")[1]));
+        if (payload.exp && payload.exp * 1000 < Date.now()) {
+            return null;
+        }
         return { token, id: payload.id, role: payload.role };
     } catch {
         return null;
@@ -28,6 +31,7 @@ export function AuthProvider({ children }) {
 
     const login = (token) => {
         localStorage.setItem("token", token);
+        sessionStorage.setItem("mergeCart", "1");
         setUser(parseToken(token));
     };
     const logout = () => {

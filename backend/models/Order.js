@@ -8,6 +8,11 @@ const orderSchema = new mongoose.Schema(
             required: true
         },
 
+        seller: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Seller"
+        },
+
         items: [
             {
                 product: {
