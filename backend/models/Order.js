@@ -1,7 +1,29 @@
 const mongoose = require("mongoose");
 
+
 const orderSchema = new mongoose.Schema(
     {
+        deliveryAddress: {
+            recipientName: { type: String, required: true, trim: true },
+            phone: { type: String, required: true, trim: true },
+            addressLine: { type: String, required: true, trim: true },
+            city: { type: String, required: true, trim: true },
+            state: { type: String, required: true, trim: true },
+            postalCode: { type: String, required: true, trim: true }
+
+        },
+        paymentMethod: {
+            type: String,
+            enum: ["cod"],
+            default: "cod",
+            required: true
+        },
+        paymentStatus: {
+            type: String,
+            enum: ["pending", "paid", "failed"],
+            default: "pending",
+            required: true
+        },
         user: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",

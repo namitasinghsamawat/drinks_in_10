@@ -12,6 +12,14 @@ function Cart() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState({
+    recipientName: "",
+    phone: "",
+    addressLine: "",
+    city: "",
+    state: "",
+    postalCode: ""
+  });
 
   const handleCheckout = async () => {
     if (!user?.token) {
@@ -22,7 +30,10 @@ function Cart() {
     setLoading(true);
     setError("");
     try {
-      await api.post("/order/place");
+      await api.post("/order/place", {
+        deliveryAddress,
+        paymentMethod: "cod",
+      });
       try {
         await clearCart();
       } catch {
@@ -138,6 +149,37 @@ function Cart() {
               <span className="font-semibold text-base">Total</span>
               <span className="font-bold text-xl text-primary">₹{cartTotal}</span>
             </div>
+          </div>
+          <div className="space-y-3 mb-5">
+            <h3 className="font-semibold">Delivery address</h3>
+
+            {[
+              ["recipientName", "Recipient name"],
+              ["phone", "Phone number"],
+              ["addressLine", "Street address"],
+              ["city", "City"],
+              ["state", "State"],
+              ["postalCode", "Pincode"],
+            ].map(([field, label]) => (
+              <input
+                key={field}
+                required
+                value={deliveryAddress[field]}
+                onChange={(event) =>
+                  setDeliveryAddress((current) => ({
+                    ...current,
+                    [field]: event.target.value,
+                  }))
+                }
+                placeholder={label}
+                aria-label={label}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              />
+            ))}
+
+            <p className="text-sm">
+              <strong>Payment method:</strong> Cash on delivery
+            </p>
           </div>
 
           {error && (

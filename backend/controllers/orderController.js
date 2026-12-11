@@ -18,6 +18,37 @@ async function placeOrder(req, res) {
 
     try {
         const userId = req.user.id;
+        const { deliveryAddress, paymentMethod } = req.body;
+        const requiredFields = [
+            "recipientName",
+            "phone",
+            "addressLine",
+            "city",
+            "state",
+            "postalCode"
+        ];
+
+        if(!deliveryAddress || requiredFields.some((field) => 
+            typeof deliveryAddress[field] !== "string" ||
+            ! deliveryAddress[field].trim()
+        )
+    ) {
+        return res.status(400).json({
+            message: "Please provide all delivery address fields"
+        });
+    }
+    if(paymentMethod !== "cod") {
+        return res.status(400).json({
+            message: "Currently, only cash on delivery is available"
+        });
+    }
+
+    const cleanDeliveryAddress = Object.fromEntries(
+        requiredFields.map((field)=> [
+            field,
+            deliveryAddress[field].trim()
+        ])
+    );
         const cart = await Cart.findOne({ user: userId });
 
         if (!cart || cart.items.length === 0) {
@@ -100,7 +131,10 @@ async function placeOrder(req, res) {
                 user: userId,
                 seller: sellerId,
                 items,
-                totalAmount
+                totalAmount,
+                deliveryAddress: cleanDeliveryAddress,
+                paymentMethod: "cod",
+                paymentStatus: "pending"
             });
             createdOrderIds.push(order._id);
             orders.push(order);
