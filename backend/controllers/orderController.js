@@ -28,27 +28,34 @@ async function placeOrder(req, res) {
             "postalCode"
         ];
 
-        if(!deliveryAddress || requiredFields.some((field) => 
+        if (!deliveryAddress || requiredFields.some((field) =>
             typeof deliveryAddress[field] !== "string" ||
-            ! deliveryAddress[field].trim()
+            !deliveryAddress[field].trim()
         )
-    ) {
-        return res.status(400).json({
-            message: "Please provide all delivery address fields"
-        });
-    }
-    if(paymentMethod !== "cod") {
-        return res.status(400).json({
-            message: "Currently, only cash on delivery is available"
-        });
-    }
+        ) {
+            return res.status(400).json({
+                message: "Please provide all delivery address fields"
+            });
+        }
+        const postalCode = deliveryAddress.postalCode.trim();
 
-    const cleanDeliveryAddress = Object.fromEntries(
-        requiredFields.map((field)=> [
-            field,
-            deliveryAddress[field].trim()
-        ])
-    );
+        if (!/^[1-9]\d{5}$/.test(postalCode)) {
+            return res.status(400).json({
+                message: "Enter a valid 6-digit pincode"
+            });
+        }
+        if (paymentMethod !== "cod") {
+            return res.status(400).json({
+                message: "Currently, only cash on delivery is available"
+            });
+        }
+
+        const cleanDeliveryAddress = Object.fromEntries(
+            requiredFields.map((field) => [
+                field,
+                deliveryAddress[field].trim()
+            ])
+        );
         const cart = await Cart.findOne({ user: userId });
 
         if (!cart || cart.items.length === 0) {
@@ -76,10 +83,19 @@ async function placeOrder(req, res) {
                 });
             }
 
-            const seller = await Seller.findById(product.seller).select("status");
+            const seller = await Seller.findById(product.seller).select(
+                "status deliveryPincodes"
+            );
             if (!seller || seller.status !== "approved") {
                 return res.status(400).json({
                     message: `${product.name} is no longer available`
+                });
+            }
+            const sellerPincodes = seller.deliveryPincodes || [];
+
+            if (!sellerPincodes.includes(postalCode)) {
+                return res.status(400).json({
+                    message: `${product.name} cannot be delivered to pincode ${postalCode}`
                 });
             }
 

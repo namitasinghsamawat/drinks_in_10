@@ -28,6 +28,9 @@ function SellerDashboard() {
     const [tab, setTab] = useState("products");
     const [products, setProducts] = useState([]);
     const [orders, setOrders] = useState([]);
+    const [deliveryPincodes, setDeliveryPincodes] = useState("");
+    const [savingPincodes, setSavingPincodes] = useState(false);
+    const [pincodeMessage, setPincodeMessage] = useState("");
     const [formData, setFormData] = useState(EMPTY_FORM);
     const [editingId, setEditingId] = useState(null);
     const [error, setError] = useState("");
@@ -37,12 +40,14 @@ function SellerDashboard() {
         setLoading(true);
         setError("");
         try {
-            const [prodRes, ordRes] = await Promise.all([
+            const [prodRes, ordRes, pincodeRes] = await Promise.all([
                 api.get("/products/my-products"),
                 api.get("/seller/orders"),
+                api.get("/seller/delivery-pincodes"),
             ]);
             setProducts(prodRes.data.products || []);
             setOrders(ordRes.data.orders || []);
+            setDeliveryPincodes((pincodeRes.data.deliveryPincodes || []).join(", "));
         } catch (err) {
             setError(err.response?.data?.message || "Failed to load dashboard data.");
         } finally {
@@ -128,6 +133,35 @@ function SellerDashboard() {
             setError(err.response?.data?.message || "Failed to update order status.");
         }
     };
+    const handleSaveDeliveryPincodes = async (event) => {
+        event.preventDefault();
+        setError("");
+        setPincodeMessage("");
+
+        const pincodes = deliveryPincodes
+            .split(",")
+            .map((pincode) => pincode.trim())
+            .filter(Boolean);
+
+        setSavingPincodes(true);
+
+        try {
+            const res = await api.put("/seller/delivery-pincodes", {
+                deliveryPincodes: pincodes,
+            });
+
+            setDeliveryPincodes(
+                (res.data.deliveryPincodes || []).join(", ")
+            );
+            setPincodeMessage("Delivery pincodes saved.");
+        } catch (err) {
+            setError(
+                err.response?.data?.message || "Could not save delivery pincodes."
+            );
+        } finally {
+            setSavingPincodes(false);
+        }
+    };
 
     if (!user || user.role !== "seller") {
         return (
@@ -145,6 +179,7 @@ function SellerDashboard() {
     }
 
     return (
+
         <div className="max-w-6xl mx-auto p-6 py-10 min-h-screen">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
@@ -178,11 +213,38 @@ function SellerDashboard() {
                 </p>
             )}
 
+            {!loading && (
+                <form
+                    onSubmit={handleSaveDeliveryPincodes}
+                    className="bg-card border border-border/50 rounded-2xl p-6 mb-6 space-y-3 shadow-sm"
+                >
+                    <h2 className="text-lg font-semibold">Delivery coverage</h2>
+                    <p className="text-sm text-muted-foreground">
+                        Enter the six-digit pincodes you deliver to, separated by commas.
+                    </p>
+
+                    <input
+                        value={deliveryPincodes}
+                        onChange={(event) => setDeliveryPincodes(event.target.value)}
+                        placeholder="Example: 110001, 110002"
+                        aria-label="Delivery pincodes"
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    />
+
+                    <Button type="submit" disabled={savingPincodes} className="rounded-full">
+                        {savingPincodes ? "Saving..." : "Save delivery coverage"}
+                    </Button>
+
+                    {pincodeMessage && (
+                        <p className="text-sm text-green-600">{pincodeMessage}</p>
+                    )}
+                </form>
+            )}
+
             {loading ? (
                 <p className="text-center text-muted-foreground py-20">Loading...</p>
             ) : tab === "products" ? (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Add / Edit Product Form */}
                     <form
                         onSubmit={handleSubmitProduct}
                         className="bg-card border border-border/50 rounded-2xl p-6 h-fit space-y-3 shadow-sm"

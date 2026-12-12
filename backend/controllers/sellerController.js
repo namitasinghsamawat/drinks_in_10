@@ -105,6 +105,73 @@ async function registerSeller(req, res) {
         });
     }
 }
+async function updateDeliveryPincodes(req, res) {
+    try {
+        const { deliveryPincodes } = req.body;
+
+        if (!Array.isArray(deliveryPincodes)) {
+            return res.status(400).json({
+                message: "Delivery pincodes must be provided as a list"
+            });
+        }
+
+        const normalizedPincodes = [
+            ...new Set(
+                deliveryPincodes.map((pincode) =>
+                    typeof pincode === "string" ? pincode.trim() : ""
+                )
+            )
+        ];
+
+        if (normalizedPincodes.some((pincode) => !/^[1-9]\d{5}$/.test(pincode))) {
+            return res.status(400).json({
+                message: "Each delivery pincode must be a valid 6-digit pincode"
+            });
+        }
+
+        const seller = await Seller.findById(req.user.id);
+
+        if (!seller) {
+            return res.status(404).json({
+                message: "Seller not found"
+            });
+        }
+
+        seller.deliveryPincodes = normalizedPincodes;
+        await seller.save();
+
+        return res.status(200).json({
+            message: "Delivery pincodes updated",
+            deliveryPincodes: seller.deliveryPincodes
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+}
+
+async function getDeliveryPincodes(req, res) {
+    try {
+        const seller = await Seller.findById(req.user.id).select("deliveryPincodes");
+
+        if (!seller) {
+            return res.status(404).json({
+                message: "Seller not found"
+            });
+        }
+
+        return res.status(200).json({
+            deliveryPincodes: seller.deliveryPincodes || []
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+}
 
 async function loginSeller(req, res) {
     try {
@@ -163,5 +230,7 @@ async function loginSeller(req, res) {
 
 module.exports = {
     registerSeller,
-    loginSeller
+    loginSeller,
+    updateDeliveryPincodes,
+    getDeliveryPincodes
 };
