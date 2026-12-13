@@ -1,20 +1,47 @@
 import { useEffect, useState } from "react";
 import ProductCard from "./ProductCard";
 import api from "../services/api";
+import { useLocation } from "../context/locationContext";
 
 function TrendingProducts() {
   const [products, setProducts] = useState([]);
+  const { pincode } = useLocation();
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    api.get("/products")
+    let cancelled = false;
+
+    if (!pincode) {
+      setProducts([]);
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLoading(true);
+
+    api.get(`/products?pincode=${encodeURIComponent(pincode)}`)
       .then((res) => {
-        const list = res.data.products || res.data || [];
-        setProducts(Array.isArray(list) ? list.slice(0, 4) : []);
+        if (!cancelled) {
+          const list = res.data.products || [];
+          setProducts(Array.isArray(list) ? list.slice(0, 4) : []);
+        }
       })
       .catch((err) => {
-        console.error("Error fetching trending products:", err);
+        if (!cancelled) {
+          console.error("Error fetching trending products:", err);
+          setProducts([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pincode]);
 
   return (
     <section className="px-[8%] py-20">
@@ -34,14 +61,22 @@ function TrendingProducts() {
         </p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {products.map((product) => (
-          <ProductCard
-            key={product._id || product.id}
-            product={product}
-          />
-        ))}
-      </div>
+      {!pincode ? (
+        <p className="text-sm text-muted-foreground">
+          Select your delivery pincode to see available products.
+        </p>
+      ) : loading ? (
+        <p className="text-sm text-muted-foreground">Loading products...</p>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {products.map((product) => (
+            <ProductCard
+              key={product._id || product.id}
+              product={product}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

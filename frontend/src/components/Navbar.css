@@ -85,3 +85,23 @@
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(184, 121, 36, 0.3);
 }
+@media (max-width: 480px) {
+    .navbar {
+        height: 72px;
+        padding: 0 3%;
+        gap: 8px;
+    }
+
+    .logo a {
+        font-size: 1.25rem;
+    }
+
+    .nav-actions {
+        gap: 8px;
+    }
+
+    .login-btn {
+        padding: 8px 10px;
+        font-size: 0.875rem;
+    }
+}

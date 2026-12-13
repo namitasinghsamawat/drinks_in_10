@@ -4,6 +4,7 @@ import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CartContext from "../context/CartContext";
 import api from "../services/api";
+import { useLocation } from "../context/locationContext";
 
 function ProductDetail() {
     const { id } = useParams();
@@ -11,19 +12,48 @@ function ProductDetail() {
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const { pincode } = useLocation();
 
     useEffect(() => {
-        api.get(`/products/${id}`)
+        let cancelled = false;
+
+        if (!pincode) {
+            setProduct(null);
+            setLoading(false);
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        setLoading(true);
+        setError("");
+
+        api.get(`/products/${id}?pincode=${encodeURIComponent(pincode)}`)
             .then((res) => {
-                setProduct(res.data);
+                if (!cancelled) setProduct(res.data);
             })
             .catch((err) => {
-                setError(err.response?.data?.message || "Product not found.");
+                if (!cancelled) {
+                    setProduct(null);
+                    setError(err.response?.data?.message || "Product not found.");
+                }
             })
             .finally(() => {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             });
-    }, [id]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [id, pincode]);
+
+    if (!pincode) {
+        return (
+            <div className="max-w-5xl mx-auto p-6 py-20 text-center text-muted-foreground">
+                Select your delivery pincode in the navbar to view this product.
+            </div>
+        );
+    }
 
     if (loading) {
         return (

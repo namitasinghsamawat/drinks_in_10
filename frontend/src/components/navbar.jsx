@@ -2,16 +2,19 @@ import { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthContext from "../context/AuthContext";
 import CartContext from "../context/CartContext";
-import { ShoppingCart, MapPin, ChevronDown, X, LocateFixed, Search } from "lucide-react";
+import { ShoppingCart, ChevronDown, X } from "lucide-react";
 import "./Navbar.css";
+import { useLocation } from "../context/locationContext";
 
 function Navbar() {
   const { user, logout } = useContext(AuthContext);
   const { cart } = useContext(CartContext);
   const navigate = useNavigate();
 
+  const { pincode, selectPincode } = useLocation();
+  const [pincodeInput, setPincodeInput] = useState(pincode);
+  const [locationError, setLocationError] = useState("");
   const [isLocationOpen, setIsLocationOpen] = useState(false);
-  const [deliveryAddress, setDeliveryAddress] = useState("Select your location");
 
   const cartItemCount = cart.reduce((total, item) => total + item.quantity, 0);
 
@@ -20,15 +23,22 @@ function Navbar() {
     navigate("/");
   };
 
-  const handleSelectAddress = (address) => {
-    setDeliveryAddress(address);
+  const handleSavePincode = (event) => {
+    event.preventDefault();
+
+    if (!selectPincode(pincodeInput)) {
+      setLocationError("Enter a valid 6-digit pincode.");
+      return;
+    }
+
+    setLocationError("");
     setIsLocationOpen(false);
   };
 
   return (
     <>
       <nav className="navbar">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-2 sm:gap-4 lg:gap-8">
           <div className="logo">
             <Link to="/">Amber Barrel</Link>
           </div>
@@ -36,11 +46,11 @@ function Navbar() {
           {/* Location Selector */}
           <button
             onClick={() => setIsLocationOpen(true)}
-            className="hidden md:flex flex-col items-start hover:bg-muted/40 p-2 rounded-lg transition-colors border border-transparent hover:border-border/50"
+            className=" flex flex-col items-start hover:bg-muted/40 p-2 rounded-lg transition-colors border border-transparent hover:border-border/50 shrink-0"
           >
-            <span className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground">Deliver to</span>
+            <span className="hidden sm:block text-[10px] font-bold tracking-wider uppercase text-muted-foreground">Deliver to</span>
             <div className="flex items-center gap-1 text-sm font-semibold text-foreground">
-              <span className="truncate max-w-[150px]">{deliveryAddress}</span>
+              <span className="truncate max-w-[70px] sm:max-w-[150px]">{pincode || "Select pincode"}</span>
               <ChevronDown className="w-4 h-4 text-primary" />
             </div>
           </button>
@@ -57,7 +67,7 @@ function Navbar() {
         <div className="nav-actions">
           <Link to="/cart" className="cart-link relative flex items-center gap-1">
             <ShoppingCart className="w-5 h-5" />
-            <span>Cart</span>
+            <span className="hidden sm:inline">Cart</span>
             {cartItemCount > 0 && (
               <span className="absolute -top-2 -right-3 bg-primary text-primary-foreground text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-sm">
                 {cartItemCount}
@@ -92,45 +102,36 @@ function Navbar() {
               </button>
             </div>
 
-            <div className="p-4">
+            <form onSubmit={handleSavePincode} className="p-4 space-y-3">
+              <label htmlFor="delivery-pincode" className="text-sm font-medium">
+                Enter your 6-digit delivery pincode
+              </label>
+
+              <input
+                id="delivery-pincode"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={pincodeInput}
+                onChange={(event) => {
+                  setPincodeInput(event.target.value);
+                  setLocationError("");
+                }}
+                placeholder="Example: 110001"
+                className="w-full h-11 px-3 rounded-lg border border-border bg-white text-sm"
+              />
+
+              {locationError && (
+                <p className="text-sm text-destructive">{locationError}</p>
+              )}
+
               <button
-                onClick={() => handleSelectAddress("Current Location (GPS)")}
-                className="w-full flex items-center gap-3 p-3 rounded-xl bg-primary/5 text-primary hover:bg-primary/10 transition-colors font-medium text-sm mb-4 border border-primary/20"
+                type="submit"
+                className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
               >
-                <LocateFixed className="w-5 h-5" />
-                Detect my current location
+                Use this pincode
               </button>
-
-              <div className="relative mb-6">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="text"
-                  placeholder="Search your area, pincode or building..."
-                  className="w-full h-11 pl-9 pr-4 rounded-lg border border-border/80 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-2">Saved Addresses</p>
-                <div className="space-y-1">
-                  <button onClick={() => handleSelectAddress("Home - 421 Baker St")} className="w-full flex items-start gap-3 p-3 hover:bg-muted/30 rounded-xl transition-colors text-left group">
-                    <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 group-hover:text-primary transition-colors" />
-                    <div>
-                      <p className="font-semibold text-sm">Home</p>
-                      <p className="text-xs text-muted-foreground">421 Baker Street, London, UK 10023</p>
-                    </div>
-                  </button>
-                  <button onClick={() => handleSelectAddress("Office - Cyber Hub")} className="w-full flex items-start gap-3 p-3 hover:bg-muted/30 rounded-xl transition-colors text-left group">
-                    <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 group-hover:text-primary transition-colors" />
-                    <div>
-                      <p className="font-semibold text-sm">Office</p>
-                      <p className="text-xs text-muted-foreground">Tower B, Cyber Hub, Tech Park Phase 2</p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-            </div>
+            </form>
           </div>
         </div>
       )}

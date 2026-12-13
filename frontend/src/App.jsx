@@ -1,8 +1,9 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
+import { LocationProvider } from "./context/locationContext";
 
-import Navbar from "./components/Navbar";
+import Navbar from "./components/navbar";
 
 import Home from "./pages/Home";
 import Products from "./pages/Products";
@@ -23,6 +24,7 @@ function App() {
   return (
     <AuthProvider>
       <CartProvider>
+        <LocationProvider>
         <BrowserRouter>
           <Navbar />
 
@@ -40,6 +42,7 @@ function App() {
             <Route path="/orders" element={<Orders />} />
           </Routes>
         </BrowserRouter>
+      </LocationProvider>
       </CartProvider>
     </AuthProvider>
   );
