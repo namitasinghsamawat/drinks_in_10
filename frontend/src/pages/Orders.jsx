@@ -82,10 +82,10 @@ function Orders() {
           const canCancel = ["pending", "confirmed"].includes(order.status);
           const placedDate = order.createdAt
             ? new Date(order.createdAt).toLocaleDateString("en-IN", {
-                year: "numeric",
-                month: "short",
-                day: "2-digit",
-              })
+              year: "numeric",
+              month: "short",
+              day: "2-digit",
+            })
             : "Recent";
 
           return (
@@ -136,7 +136,45 @@ function Orders() {
                   )}
                   <h3 className="font-semibold text-lg capitalize">{order.status}</h3>
                 </div>
+                <div className="grid gap-4 sm:grid-cols-2 mb-6">
+                  <section className="rounded-xl bg-muted/20 p-4">
+                    <h4 className="font-medium mb-2">Delivery address</h4>
 
+                    {order.deliveryAddress ? (
+                      <div className="text-sm text-muted-foreground space-y-1">
+                        <p>{order.deliveryAddress.recipientName}</p>
+                        <p>{order.deliveryAddress.phone}</p>
+                        <p>{order.deliveryAddress.addressLine}</p>
+                        <p>
+                          {[
+                            order.deliveryAddress.city,
+                            order.deliveryAddress.state,
+                            order.deliveryAddress.postalCode,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No delivery address saved for this order.
+                      </p>
+                    )}
+                  </section>
+
+                  <section className="rounded-xl bg-muted/20 p-4">
+                    <h4 className="font-medium mb-2">Payment</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Method:{" "}
+                      {order.paymentMethod === "cod"
+                        ? "Cash on delivery"
+                        : order.paymentMethod || "Not recorded"}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Status: {order.paymentStatus || "Not recorded"}
+                    </p>
+                  </section>
+                </div>
                 <div className="space-y-4">
                   {order.items.map((item, idx) => (
                     <div key={item._id || idx} className="flex items-center gap-4">

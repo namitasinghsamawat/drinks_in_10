@@ -1,13 +1,15 @@
-import { useContext, useState } from "react";
+import { useContext, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Trash2, Minus, Plus, ShoppingBag } from "lucide-react";
 import CartContext from "../context/CartContext";
 import AuthContext from "../context/AuthContext";
 import api from "../services/api";
 import { Button } from "@/components/ui/button";
+import { useLocation } from "../context/locationContext";
 
 function Cart() {
   const { cart, removeFromCart, updateQuantity, clearCart, cartTotal } = useContext(CartContext);
+  const { pincode } = useLocation();
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -18,10 +20,19 @@ function Cart() {
     addressLine: "",
     city: "",
     state: "",
-    postalCode: ""
+    postalCode: pincode
   });
-
+  useEffect(() => {
+    setDeliveryAddress((current) => ({
+      ...current,
+      postalCode: pincode,
+    }));
+  }, [pincode]);
   const handleCheckout = async () => {
+    if (!pincode) {
+      setError("Select a delivery pincode before checkout.");
+      return;
+    }
     if (!user?.token) {
       navigate("/login");
       return;
@@ -164,6 +175,7 @@ function Cart() {
               <input
                 key={field}
                 required
+                readOnly={field === "postalCode"}
                 value={deliveryAddress[field]}
                 onChange={(event) =>
                   setDeliveryAddress((current) => ({
